@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>中文轉注音碼</title>
-<meta name="description" content="輸入中文，立即得到注音鍵盤碼與注音符號。">
+<meta name="description" content="輸入中文，立即得到注音鍵盤碼、注音符號與倉頡碼。">
 <meta name="theme-color" content="#d3342b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,6 +39,16 @@ main{display:grid;gap:28px}
 input{width:20px;height:20px;accent-color:var(--pen)}
 pre{margin:8px 0 0;min-height:1.6em;max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:22px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--pen);user-select:all}
 #sym{font-family:"LXGW WenKai TC","PingFang TC","Microsoft JhengHei",serif}
+.cj{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px;margin-top:10px;min-height:1.6em}
+.cj span{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.cj small{font-size:15px;opacity:.75}
+.cj b{font:700 22px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.cj.r b{font-family:"LXGW WenKai TC","PingFang TC","Microsoft JhengHei",serif;letter-spacing:0}
+.cj em{font-style:normal;font-size:22px;padding-bottom:2px}
+.k0{color:light-dark(#c62828,#ff8a80)}.k1{color:light-dark(#1565c0,#82b1ff)}.k2{color:light-dark(#2e7d32,#9ccc65)}.k3{color:light-dark(#7b1fa2,#ce93d8)}.k4{color:light-dark(#d84315,#ffb74d)}.k5{color:light-dark(#00838f,#4dd0e1)}
+.seg{display:inline-flex;border:2px solid var(--pen);border-radius:4px;overflow:hidden}
+.seg button{min-height:40px;padding:0 14px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:400}
+.seg [aria-pressed=true]{background:var(--pen);color:var(--bg);font-weight:700}
 #grid{display:flex;flex-wrap:wrap;gap:8px 0;margin-top:12px;padding-left:1px}
 .c{display:grid;grid-template-columns:54px 30px;height:68px;padding:0;margin-left:-1px;border:1px solid var(--line);background:none;border-radius:0;position:relative}
 .c b{font-weight:400;font-size:40px;line-height:66px;text-align:center}
@@ -54,15 +64,17 @@ button.c{background:var(--soft)}button.c:hover,button.c[aria-expanded=true]{back
 #pop [aria-pressed=true]{background:var(--pen);color:var(--bg);border-color:var(--pen)}
 </style>
 <main>
-<section class="out"><div class="top"><h2>鍵盤碼</h2><label><input type="checkbox" id="sp" checked>一聲加空白鍵</label><button id="ck" data-t="key">複製</button></div><pre id="key"></pre></section>
+<section class="out"><div class="top"><h2>注音鍵盤碼</h2><label><input type="checkbox" id="sp" checked>一聲加空白鍵</label><button id="ck" data-t="key">複製</button></div><pre id="key"></pre></section>
 <section class="out"><div class="top"><h2>注音符號</h2><button id="cs" data-t="sym">複製</button></div><pre id="sym"></pre></section>
+<section class="out"><div class="top"><h2>倉頡碼</h2><span class="seg" role="group" aria-label="倉頡版本"><button id="v3" data-v="0">三代</button><button id="v5" data-v="1">五代</button></span><label><input type="checkbox" id="rad">顯示字根</label><button id="cc" data-t="cjk">複製</button></div><div id="cjk" class="cj" aria-live="polite"></div></section>
 <section><h2>讀音檢查</h2><p class="hint" id="msg" role="status">正在載入字典…</p><div id="grid"></div></section>
-<p class="hint">字典資料來自<a href="https://github.com/openvanilla/McBopomofo" style="color:var(--pen)">小麥注音</a>（MIT 授權）</p>
+<p class="hint">注音資料來自<a href="https://github.com/openvanilla/McBopomofo" style="color:var(--pen)">小麥注音</a>（MIT），倉頡資料來自 <a href="https://github.com/fcitx/fcitx5-table-extra" style="color:var(--pen)">fcitx5-table-extra</a>（三代，GPL）與 <a href="https://github.com/rime/rime-cangjie" style="color:var(--pen)">rime-cangjie</a>（五代，LGPL）</p>
 </main><div id="pop" role="group" aria-label="選擇讀音" hidden></div>
 <script>{
 const $=i=>document.getElementById(i),S={},Z={};
 [...'1qaz2wsxedcrfv5tgbyhnujm8ik,9ol.0p;/-6347'].forEach((k,i)=>Z[k]=[...'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦˊˇˋ˙'][i]);
-const ch=new Map,wd=new Map;let max=1,old=[],pick=[],items=[],ready=false;
+const ch=new Map,wd=new Map,RAD=[...'日月金木水火土竹戈十大中一弓人心手口尸廿山女田難卜重'];let CJ=null,cjv=0;
+let max=1,old=[],pick=[],items=[],ready=false;
 const tone=k=>/[6347]$/.test(k)?k.slice(-1):'';
 const body=k=>[...k.replace(/[6347]$/,'')].map(x=>Z[x]);
 const zy=k=>{const t=tone(k),b=body(k).join('');return t==='7'?'˙'+b:b+(t?Z[t]:'')};
@@ -80,7 +92,24 @@ function read(a){
   for(let i=2;i<n;i++)if(a[i]==='地'&&a[i-1]===a[i-2]&&ch.has(a[i-1])){const x=ch.get('地')[1].indexOf('2k7');if(x>=0)r[i]=x}
   return r;
 }
+function renderCJ(){
+  const box=$('cjk'),rad=$('rad').checked;box.classList.toggle('r',rad);
+  $('v3').setAttribute('aria-pressed',cjv===0);$('v5').setAttribute('aria-pressed',cjv===1);
+  if(!CJ){box.textContent=CJ===false?'倉頡字典載入失敗，請重新整理頁面。':'正在載入倉頡字典…';return}
+  const f=document.createDocumentFragment(),L=[[]];let n=0;
+  for(const c of $('src').value){
+    const v=CJ[c];
+    if(v){const code=v.split(' ')[cjv]??v.split(' ')[0],sh=rad?[...code].map(x=>RAD[x.charCodeAt(0)-97]).join(''):code;
+      const e=document.createElement('span'),a=document.createElement('small'),b=document.createElement('b');
+      e.className='k'+(n++%6);a.textContent=c;b.textContent=sh;e.title=c+'：'+code;e.append(a,b);f.append(e);L.at(-1).push(sh)}
+    else if(c==='\n'){L.push([]);const e=document.createElement('i');e.className='br';f.append(e)}
+    else if(c.trim()){const e=document.createElement('em');e.textContent=c;f.append(e);L.at(-1).push(c)}
+  }
+  box.replaceChildren(f);box.dataset.copy=L.map(x=>x.join(' ')).join('\n');
+  try{localStorage.setItem('zhuyin-cjv',cjv);localStorage.setItem('zhuyin-rad',rad?1:0)}catch{}
+}
 function render(){
+  renderCJ();
   if(!ready)return;
   const a=[...$('src').value],auto=read(a);
   // 編輯文字時，保留前後沒動到的字所選的讀音
@@ -119,11 +148,15 @@ document.addEventListener('click',e=>{if(!e.target.closest('#grid button,#pop'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pop').hidden){const b=document.querySelector('[aria-expanded]');close();b?.focus()}});
 addEventListener('resize',close);
 $('src').addEventListener('input',render);$('sp').addEventListener('change',render);
-for(const b of [$('ck'),$('cs')])b.addEventListener('click',async()=>{
+for(const b of [$('v3'),$('v5')])b.addEventListener('click',()=>{cjv=+b.dataset.v;renderCJ()});
+$('rad').addEventListener('change',renderCJ);
+for(const b of [$('ck'),$('cs'),$('cc')])b.addEventListener('click',async()=>{
   const t=$(b.dataset.t);let ok='已複製';
-  try{await navigator.clipboard.writeText(t.textContent)}catch{getSelection().selectAllChildren(t);ok='已選取，請按複製'}
+  try{await navigator.clipboard.writeText(t.dataset.copy??t.textContent)}catch{getSelection().selectAllChildren(t);ok='已選取，請按複製'}
   b.textContent=ok;setTimeout(()=>b.textContent='複製',1600)});
-try{const v=localStorage.getItem('zhuyin-src');if(v)$('src').value=v;if(localStorage.getItem('zhuyin-sp')==='0')$('sp').checked=false}catch{}
+try{const v=localStorage.getItem('zhuyin-src');if(v)$('src').value=v;if(localStorage.getItem('zhuyin-sp')==='0')$('sp').checked=false;cjv=localStorage.getItem('zhuyin-cjv')==='1'?1:0;$('rad').checked=localStorage.getItem('zhuyin-rad')==='1'}catch{}
+renderCJ();
+fetch('cj.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{CJ=d;renderCJ()}).catch(()=>{CJ=false;renderCJ()});
 fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   for(const [w,s,r] of d){const n=[...w].length;if(n===1)ch.set(w,[s,r.split(' ')]);else{wd.set(w,[s,r]);if(n>max)max=n}}
   ready=true;render()}).catch(()=>$('msg').textContent='字典載入失敗，請重新整理頁面。');
