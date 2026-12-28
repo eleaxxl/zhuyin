@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>中文轉注音碼</title>
-<meta name="description" content="輸入中文，立即得到注音鍵盤碼、注音符號與倉頡碼。">
+<meta name="description" content="輸入中文，立即得到注音鍵盤碼、注音符號、倉頡碼與筆順。">
 <meta name="theme-color" content="#d3342b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -49,6 +49,24 @@ pre{margin:8px 0 0;min-height:1.6em;max-height:40vh;overflow:auto;white-space:pr
 .seg{display:inline-flex;border:2px solid var(--pen);border-radius:4px;overflow:hidden}
 .seg button{min-height:40px;padding:0 14px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:400}
 .seg [aria-pressed=true]{background:var(--pen);color:var(--bg);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-width:44px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);font-size:22px;font-weight:400}
+.chips [aria-pressed=true]{background:var(--pen);color:var(--bg);border-color:var(--pen)}
+.bh{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:14px}
+#big{width:min(100%,300px);aspect-ratio:1;border:2px solid var(--red);background:light-dark(#fff,#241315)}
+.bc{display:grid;gap:10px;align-content:start}
+.bc p{margin:0;font-size:18px}
+.bc div{display:flex;flex-wrap:wrap;gap:8px}
+.bc button{padding:0 16px;border:2px solid var(--pen);border-radius:4px;background:none;color:var(--ink);font-size:16px}
+.bc button.go{background:var(--pen);color:var(--bg);font-weight:700}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.steps button{position:relative;width:62px;height:62px;padding:0;border:1px solid var(--line);border-radius:0;background:light-dark(#fff,#241315)}
+.steps button[aria-current=true]{outline:3px solid var(--pen)}
+.steps svg{width:100%;height:100%;display:block}
+.steps span{position:absolute;left:3px;top:0;font-size:13px;color:var(--pen);line-height:1.3}
+.gh{fill:light-dark(#e6dcd8,#4a3436)}.dn{fill:var(--ink)}.now{fill:light-dark(#d3342b,#ff8a80)}
+.ink{stroke:var(--ink);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gd{stroke:light-dark(#f0b3ab,#6b3a37);stroke-width:8;stroke-dasharray:40 30;fill:none}
 #grid{display:flex;flex-wrap:wrap;gap:8px 0;margin-top:12px;padding-left:1px}
 .c{display:grid;grid-template-columns:54px 30px;height:68px;padding:0;margin-left:-1px;border:1px solid var(--line);background:none;border-radius:0;position:relative}
 .c b{font-weight:400;font-size:40px;line-height:66px;text-align:center}
@@ -67,8 +85,14 @@ button.c{background:var(--soft)}button.c:hover,button.c[aria-expanded=true]{back
 <section class="out"><div class="top"><h2>注音鍵盤碼</h2><label><input type="checkbox" id="sp" checked>一聲加空白鍵</label><button id="ck" data-t="key">複製</button></div><pre id="key"></pre></section>
 <section class="out"><div class="top"><h2>注音符號</h2><button id="cs" data-t="sym">複製</button></div><pre id="sym"></pre></section>
 <section class="out"><div class="top"><h2>倉頡碼</h2><span class="seg" role="group" aria-label="倉頡版本"><button id="v3" data-v="0">三代</button><button id="v5" data-v="1">五代</button></span><label><input type="checkbox" id="rad">顯示字根</label><button id="cc" data-t="cjk">複製</button></div><div id="cjk" class="cj" aria-live="polite"></div></section>
+<section class="out" id="bsec"><div class="top"><h2>筆順</h2></div>
+<div id="bchars" class="chips" role="group" aria-label="選擇要看筆順的字"></div>
+<div class="bh"><svg id="big" viewBox="0 0 2150 2150" role="img" aria-label="筆順動畫"><path class="gd" d="M1075 0V2150M0 1075H2150"/><g id="bg"></g></svg>
+<div class="bc"><p id="binfo" role="status">輸入中文後，這裡會顯示筆順。</p><div><button id="bplay" class="go">播放</button><button id="bprev">上一筆</button><button id="bnext">下一筆</button></div></div></div>
+<div id="steps" class="steps"></div>
+<p class="hint" style="margin-top:12px">筆順依教育部常用國字標準字體，收錄約 4,800 個常用字；第一次看某個字需要連網。</p></section>
 <section><h2>讀音檢查</h2><p class="hint" id="msg" role="status">正在載入字典…</p><div id="grid"></div></section>
-<p class="hint">注音資料來自<a href="https://github.com/openvanilla/McBopomofo" style="color:var(--pen)">小麥注音</a>（MIT），倉頡資料來自 <a href="https://github.com/fcitx/fcitx5-table-extra" style="color:var(--pen)">fcitx5-table-extra</a>（三代，GPL）與 <a href="https://github.com/rime/rime-cangjie" style="color:var(--pen)">rime-cangjie</a>（五代，LGPL）</p>
+<p class="hint">注音資料來自<a href="https://github.com/openvanilla/McBopomofo" style="color:var(--pen)">小麥注音</a>（MIT），倉頡資料來自 <a href="https://github.com/fcitx/fcitx5-table-extra" style="color:var(--pen)">fcitx5-table-extra</a>（三代，GPL）與 <a href="https://github.com/rime/rime-cangjie" style="color:var(--pen)">rime-cangjie</a>（五代，LGPL），筆順資料來自教育部<a href="https://stroke-order.learningweb.moe.edu.tw" style="color:var(--pen)">常用國字標準字體筆順學習網</a>，經 <a href="https://github.com/g0v/zh-stroke-data" style="color:var(--pen)">g0v zh-stroke-data</a> 取得，僅供非營利教學使用</p>
 </main><div id="pop" role="group" aria-label="選擇讀音" hidden></div>
 <script>{
 const $=i=>document.getElementById(i),S={},Z={};
@@ -108,8 +132,66 @@ function renderCJ(){
   box.replaceChildren(f);box.dataset.copy=L.map(x=>x.join(' ')).join('\n');
   try{localStorage.setItem('zhuyin-cjv',cjv);localStorage.setItem('zhuyin-rad',rad?1:0)}catch{}
 }
+const SRC='https://raw.githubusercontent.com/g0v/zh-stroke-data/master/json/',BS=new Map;
+let bch='',bdata=null,bk=0,btimer=0,banims=[];
+const NS='http://www.w3.org/2000/svg',sv=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const od=o=>o.map(p=>p.type==='M'||p.type==='L'?p.type+p.x+' '+p.y:p.type==='Q'?'Q'+p.begin.x+' '+p.begin.y+' '+p.end.x+' '+p.end.y:'C'+p.begin.x+' '+p.begin.y+' '+p.mid.x+' '+p.mid.y+' '+p.end.x+' '+p.end.y).join('')+'Z';
+function loadStroke(c){
+  if(!BS.has(c))BS.set(c,fetch(SRC+c.codePointAt(0).toString(16)+'.json').then(r=>r.ok?r.json():null).catch(()=>{BS.delete(c);return undefined}));
+  return BS.get(c);
+}
+function stopB(){clearTimeout(btimer);banims.forEach(a=>a.cancel());banims=[]}
+function drawB(){
+  // 大格：已寫的筆畫為墨色，未寫的為淺灰
+  const g=$('bg');g.replaceChildren();if(!bdata)return;
+  bdata.forEach((st,i)=>g.append(sv('path',{d:st.d,class:i<bk?'dn':'gh'})));
+  $('binfo').textContent=`「${bch}」共 ${bdata.length} 畫${bk&&bk<bdata.length?`，第 ${bk} 畫`:''}`;
+  for(const b of $('steps').children)b.setAttribute('aria-current',+b.dataset.k===bk);
+}
+function animB(i,then){
+  // 用筆畫中心線當筆刷，裁切在筆畫外框內，模擬一筆寫出來
+  const st=bdata[i],g=$('bg'),id='bk'+i+'_'+Date.now(),cp=sv('clipPath',{id});cp.append(sv('path',{d:st.d}));
+  const w=Math.max(...st.t.map(p=>p.size||0),110)*2.6;
+  const pl=sv('path',{d:'M'+st.t.map(p=>p.x+' '+p.y).join('L'),class:'ink','stroke-width':w,'clip-path':`url(#${id})`});
+  g.append(cp,pl);const L=pl.getTotalLength()+w;
+  pl.style.strokeDasharray=L;pl.style.strokeDashoffset=L;
+  if(RM.matches){pl.style.strokeDashoffset=0;then();return}
+  const a=pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:Math.min(900,280+L*0.45),easing:'ease-in-out',fill:'forwards'});
+  banims.push(a);a.onfinish=then;
+}
+function playB(from){
+  stopB();bk=from;drawB();
+  const step=()=>{if(bk>=bdata.length){$('bplay').textContent='重播';return}
+    animB(bk,()=>{bk++;drawB();btimer=setTimeout(step,RM.matches?400:160)})};
+  $('bplay').textContent='停止';step();
+}
+async function selectB(c){
+  stopB();bch=c;bdata=null;bk=0;$('bg').replaceChildren();$('steps').replaceChildren();
+  for(const b of $('bchars').children)b.setAttribute('aria-pressed',b.textContent===c);
+  if(!c){$('binfo').textContent='輸入中文後，這裡會顯示筆順。';return}
+  $('binfo').textContent=`正在載入「${c}」的筆順…`;
+  const d=await loadStroke(c);if(c!==bch)return;
+  if(d===undefined){$('binfo').textContent='筆順資料載入失敗，請確認網路後再點一次這個字。';return}
+  if(!d){$('binfo').textContent=`「${c}」不在教育部常用字範圍內，沒有筆順資料。`;return}
+  bdata=d.map(st=>({d:od(st.outline),t:st.track}));
+  // 小格：逐筆分解，紅色是這一筆
+  const f=document.createDocumentFragment();
+  bdata.forEach((_,k)=>{const b=document.createElement('button'),s=sv('svg',{viewBox:'0 0 2150 2150','aria-hidden':'true'});
+    s.append(sv('path',{class:'gd',d:'M1075 0V2150M0 1075H2150'}));
+    bdata.forEach((st,i)=>s.append(sv('path',{d:st.d,class:i<k?'dn':i===k?'now':'gh'})));
+    const n=document.createElement('span');n.textContent=k+1;b.dataset.k=k+1;b.setAttribute('aria-label','第 '+(k+1)+' 畫');b.append(s,n);f.append(b)});
+  $('steps').replaceChildren(f);playB(0);
+}
+function renderB(){
+  const cs=[...new Set([...$('src').value].filter(c=>/\p{Script=Han}/u.test(c)))].slice(0,60),box=$('bchars');
+  if(box.dataset.k!==cs.join('')){box.dataset.k=cs.join('');
+    box.replaceChildren(...cs.map(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>selectB(c);return b}));
+    if(!cs.includes(bch))selectB(cs[0]||'');else for(const b of box.children)b.setAttribute('aria-pressed',b.textContent===bch)}
+}
+let btm=0;
 function render(){
-  renderCJ();
+  renderCJ();clearTimeout(btm);btm=setTimeout(renderB,350);
   if(!ready)return;
   const a=[...$('src').value],auto=read(a);
   // 編輯文字時，保留前後沒動到的字所選的讀音
@@ -150,12 +232,16 @@ addEventListener('resize',close);
 $('src').addEventListener('input',render);$('sp').addEventListener('change',render);
 for(const b of [$('v3'),$('v5')])b.addEventListener('click',()=>{cjv=+b.dataset.v;renderCJ()});
 $('rad').addEventListener('change',renderCJ);
+$('bplay').addEventListener('click',()=>{if(!bdata)return;if(banims.length&&bk<bdata.length){stopB();drawB();$('bplay').textContent='繼續'}else playB(bk>=bdata.length?0:bk)});
+$('bnext').addEventListener('click',()=>{if(!bdata||bk>=bdata.length)return;stopB();drawB();const k=bk;animB(k,()=>{bk=k+1;drawB()});$('bplay').textContent='播放'});
+$('bprev').addEventListener('click',()=>{if(!bdata||!bk)return;stopB();bk--;drawB();$('bplay').textContent='播放'});
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!bdata)return;stopB();bk=+b.dataset.k;drawB();$('bplay').textContent='播放'});
 for(const b of [$('ck'),$('cs'),$('cc')])b.addEventListener('click',async()=>{
   const t=$(b.dataset.t);let ok='已複製';
   try{await navigator.clipboard.writeText(t.dataset.copy??t.textContent)}catch{getSelection().selectAllChildren(t);ok='已選取，請按複製'}
   b.textContent=ok;setTimeout(()=>b.textContent='複製',1600)});
 try{const v=localStorage.getItem('zhuyin-src');if(v)$('src').value=v;if(localStorage.getItem('zhuyin-sp')==='0')$('sp').checked=false;cjv=localStorage.getItem('zhuyin-cjv')==='1'?1:0;$('rad').checked=localStorage.getItem('zhuyin-rad')==='1'}catch{}
-renderCJ();
+renderCJ();renderB();
 fetch('cj.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{CJ=d;renderCJ()}).catch(()=>{CJ=false;renderCJ()});
 fetch('dict.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   for(const [w,s,r] of d){const n=[...w].length;if(n===1)ch.set(w,[s,r.split(' ')]);else{wd.set(w,[s,r]);if(n>max)max=n}}
